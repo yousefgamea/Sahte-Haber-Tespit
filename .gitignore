@@ -1,0 +1,15 @@
+# Büyük model dosyaları
+models/
+xlm_roberta_fakenews/
+
+# Büyük veri setleri
+Fake.csv
+True.csv
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.pyc
+venv/

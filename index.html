@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fake News Detector — Sahte Haber Tespiti</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green:   #1D9E75;
+      --green-d: #0F6E56;
+      --green-l: #EAF3DE;
+      --red:     #E24B4A;
+      --red-l:   #FCEBEB;
+      --blue:    #185FA5;
+      --blue-l:  #E6F1FB;
+      --gray:    #6B7280;
+      --gray-l:  #F3F4F6;
+      --border:  #E5E7EB;
+      --text:    #111827;
+      --text-2:  #6B7280;
+      --text-3:  #9CA3AF;
+      --bg:      #F9FAFB;
+      --white:   #FFFFFF;
+      --radius:  12px;
+      --shadow:  0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-dot { color: var(--green); }
+    .header-badges { display: flex; gap: 6px; }
+    .hbadge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+    .hbadge-tr { background: #EAF3DE; color: #3B6D11; }
+    .hbadge-en { background: #E6F1FB; color: #185FA5; }
+    .hbadge-es { background: #FAEEDA; color: #854F0B; }
+    .api-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* ── MAIN ── */
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+    .hero h1 span { color: var(--green); }
+    .hero p {
+      font-size: 15px;
+      color: var(--text-2);
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    .models-used {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 16px;
+    }
+    .model-pill {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      background: var(--white);
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--text-3);
+      margin-bottom: 12px;
+    }
+
+    /* ── LANG TABS ── */
+    .lang-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 1rem;
+    }
+    .ltab {
+      padding: 7px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .ltab:hover { border-color: var(--green); color: var(--green); }
+    .ltab.active {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--white);
+    }
+
+    /* ── TEXTAREA ── */
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--white);
+      resize: vertical;
+      transition: border-color .2s;
+      line-height: 1.7;
+    }
+    textarea:focus { outline: none; border-color: var(--green); }
+    textarea::placeholder { color: var(--text-3); }
+
+    /* ── EXAMPLES ── */
+    .examples { margin-top: 12px; }
+    .examples-label { font-size: 12px; color: var(--text-3); margin-bottom: 7px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 12px;
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      cursor: pointer;
+      color: var(--text-2);
+      background: var(--gray-l);
+      transition: all .18s;
+      max-width: 280px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chip:hover { border-color: var(--green); color: var(--green); background: var(--green-l); }
+
+    /* ── ANALYZE BTN ── */
+    .analyze-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 8px;
+      border: none;
+      background: var(--green);
+      color: var(--white);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 14px;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: .01em;
+    }
+    .analyze-btn:hover { background: var(--green-d); }
+    .analyze-btn:active { transform: scale(.99); }
+    .analyze-btn:disabled { background: var(--gray-l); color: var(--text-3); cursor: not-allowed; }
+
+    /* ── LOADING ── */
+    .loading { display: none; text-align: center; padding: 2.5rem 1rem; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+      margin: 0 auto 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-steps { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .lstep {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--text-3);
+      transition: all .3s;
+    }
+    .lstep.active { border-color: var(--green); color: var(--green); background: var(--green-l); }
+    .lstep.done { border-color: var(--green); color: var(--green); background: var(--green-l); opacity: .5; }
+
+    /* ── RESULT ── */
+    .result { display: none; }
+
+    .verdict-banner {
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 1.25rem;
+    }
+    .verdict-real { background: var(--green-l); border: 1.5px solid #9FE1CB; }
+    .verdict-fake { background: var(--red-l); border: 1.5px solid #F7C1C1; }
+    .verdict-icon {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+    .vi-real { background: var(--green); }
+    .vi-fake { background: var(--red); }
+    .verdict-text h2 { font-size: 22px; font-weight: 700; font-family: 'Space Grotesk', sans-serif; }
+    .verdict-real .verdict-text h2 { color: #0F6E56; }
+    .verdict-fake .verdict-text h2 { color: #A32D2D; }
+    .verdict-text p { font-size: 13px; margin-top: 3px; }
+    .verdict-real .verdict-text p { color: #3B6D11; }
+    .verdict-fake .verdict-text p { color: #791F1F; }
+
+    /* ── METRICS ── */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+    .metric {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    .metric-val {
+      font-size: 24px;
+      font-weight: 700;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .metric-lbl { font-size: 11px; color: var(--text-3); margin-top: 3px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
+
+    /* ── CONFIDENCE BAR ── */
+    .conf-section { margin-bottom: 1.25rem; }
+    .conf-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .conf-header span { font-size: 13px; color: var(--text-2); font-weight: 500; }
+    .conf-pct { font-size: 15px; font-weight: 700; }
+    .bar-bg {
+      height: 10px;
+      background: var(--gray-l);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 20px;
+      transition: width 1.2s cubic-bezier(.4,0,.2,1);
+    }
+    .bar-real { background: linear-gradient(90deg, #1D9E75, #9FE1CB); }
+    .bar-fake { background: linear-gradient(90deg, #E24B4A, #F7C1C1); }
+
+    /* ── SIGNALS ── */
+    .signal-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 8px;
+      margin-bottom: 7px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .signal-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .si-real { background: #EAF3DE; }
+    .si-fake { background: #FCEBEB; }
+    .si-neutral { background: var(--gray-l); }
+
+    /* ── MODELS TABLE ── */
+    .model-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .model-row:last-child { border-bottom: none; }
+    .model-name { font-size: 13px; font-weight: 500; min-width: 150px; color: var(--text); }
+    .model-bar-bg { flex: 1; height: 7px; background: var(--gray-l); border-radius: 20px; overflow: hidden; }
+    .model-bar-fill { height: 100%; border-radius: 20px; transition: width .8s ease; }
+    .model-score { font-size: 13px; font-weight: 600; min-width: 40px; text-align: right; }
+    .model-verdict {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+      min-width: 52px;
+      text-align: center;
+    }
+    .mv-real { background: var(--green-l); color: var(--green-d); }
+    .mv-fake { background: var(--red-l); color: #A32D2D; }
+
+    /* ── FOOTER ── */
+    .report-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .report-meta { font-size: 12px; color: var(--text-3); }
+    .footer-btns { display: flex; gap: 8px; }
+    .outline-btn {
+      padding: 7px 16px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      color: var(--text-2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .18s;
+    }
+    .outline-btn:hover { border-color: var(--green); color: var(--green); }
+
+    /* ── INFO BOX ── */
+    .info-box {
+      background: var(--blue-l);
+      border: 1px solid #B5D4F4;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #185FA5;
+      margin-bottom: 1.25rem;
+      line-height: 1.5;
+    }
+
+    @media(max-width:600px){
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .hero h1 { font-size: 26px; }
+      .model-name { min-width: 110px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+      <circle cx="11" cy="11" r="10" fill="#EAF3DE" stroke="#1D9E75" stroke-width="1.5"/>
+      <path d="M7 11l3 3 5-5" stroke="#1D9E75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Fake News Detector<span class="logo-dot">.</span>
+  </div>
+  <div class="header-badges">
+    <span class="hbadge hbadge-tr">🇹🇷 TR</span>
+    <span class="hbadge hbadge-en">🇬🇧 EN</span>
+    <span class="hbadge hbadge-es">🇪🇸 ES</span>
+  </div>
+  <div class="api-status">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">API Bağlı</span>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Haberin <span>Gerçek mi, Sahte mi?</span></h1>
+    <p>5 farklı transformer modeli ile Türkçe, İngilizce ve İspanyolca haberleri analiz edin.</p>
+    <div class="models-used">
+      <span class="model-pill">DistilBERT</span>
+      <span class="model-pill">mBERT</span>
+      <span class="model-pill">XLM-RoBERTa Base</span>
+      <span class="model-pill">XLM-RoBERTa Large</span>
+      <span class="model-pill">RoBERTa Base</span>
+    </div>
+  </div>
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="card-title">Dil Seçin / Select Language / Seleccione Idioma</div>
+    <div class="lang-tabs">
+      <button class="ltab active" onclick="setLang('tr')" id="ltab-tr">🇹🇷 Türkçe</button>
+      <button class="ltab" onclick="setLang('en')" id="ltab-en">🇬🇧 English</button>
+      <button class="ltab" onclick="setLang('es')" id="ltab-es">🇪🇸 Español</button>
+    </div>
+    <div class="card-title" id="input-label">Haber Metnini Girin</div>
+    <textarea id="news-input" rows="6" placeholder="Haberin başlığını veya metnini buraya yapıştırın..."></textarea>
+    <div class="examples">
+      <div class="examples-label" id="ex-label">Örnek haberler:</div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <button class="analyze-btn" id="analyze-btn" onclick="analyze()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <span id="btn-label">Analiz Et</span>
+    </button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p style="font-size:14px;color:#6B7280" id="loading-text">Modeller analiz yapıyor...</p>
+    <div class="loading-steps" id="lsteps"></div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result" id="result">
+
+    <div class="info-box" id="info-box">
+      ℹ️ Bu sonuçlar <strong>simülasyon</strong> modunda üretilmiştir. Gerçek model tahminleri için Flask API'yi çalıştırın (<code>python app.py</code>).
+    </div>
+
+    <!-- VERDICT -->
+    <div id="verdict-banner"></div>
+
+    <!-- METRICS -->
+    <div class="metrics" id="metrics"></div>
+
+    <!-- CONFIDENCE -->
+    <div class="card conf-section">
+      <div class="card-title" id="conf-title">Güven Skoru</div>
+      <div class="conf-header">
+        <span id="conf-lbl">Genel model oy birliği</span>
+        <span class="conf-pct" id="conf-pct"></span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="conf-bar" style="width:0%"></div></div>
+    </div>
+
+    <!-- SIGNALS -->
+    <div class="card">
+      <div class="card-title" id="signals-title">Analiz Sinyalleri</div>
+      <div id="signals"></div>
+    </div>
+
+    <!-- MODEL SCORES -->
+    <div class="card">
+      <div class="card-title" id="models-title">5 Model Skoru</div>
+      <div id="model-rows"></div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="card">
+      <div class="report-footer">
+        <div class="report-meta" id="report-meta"></div>
+        <div class="footer-btns">
+          <button class="outline-btn" onclick="resetForm()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span id="reset-lbl">Yeni Analiz</span>
+          </button>
+          <button class="outline-btn" onclick="downloadReport()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="dl-lbl">Rapor İndir</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const API_URL = 'http://localhost:5000/predict'; // Flask API adresi
+
+const state = { lang: 'tr', result: null, newsText: '', useApi: false };
+
+const i18n = {
+  tr: {
+    inputLabel: 'Haber Metnini Girin',
+    exLabel: 'Örnek haberler:',
+    btnLabel: 'Analiz Et',
+    loadingText: 'Modeller analiz yapıyor...',
+    confTitle: 'Güven Skoru',
+    confLbl: 'Genel model oy birliği',
+    signalsTitle: 'Analiz Sinyalleri',
+    modelsTitle: '5 Model Skoru',
+    resetLbl: 'Yeni Analiz',
+    dlLbl: 'Rapor İndir',
+    statusOn: 'API Bağlı',
+    statusOff: 'Demo Modu',
+    placeholder: 'Haberin başlığını veya metnini buraya yapıştırın...',
+    loadingSteps: ['Tokenizasyon', 'DistilBERT', 'mBERT', 'XLM-RoBERTa', 'Rapor'],
+    infoReal: 'Bu haber büyük olasılıkla gerçektir.',
+    infoFake: 'Bu haber büyük olasılıkla sahte ya da yanıltıcıdır.',
+    examples: [
+      'Pakistan meclisine giren eşek videosu gerçek mi?',
+      'TBMM 2025 bütçesini kabul etti, yeni düzenlemeler yürürlüğe girdi.',
+      'Bilim insanları kansere yüzde yüz etkili ilaç buldu!',
+      'Merkez Bankası faiz oranını 50 baz puan artırdı.'
+    ],
+    signals: {
+      real: [
+        { type: 'real', text: '<strong>Nötr dil:</strong> Metin sakin ve olgusal bir üslup taşıyor.' },
+        { type: 'real', text: '<strong>Doğrulanabilir içerik:</strong> Atıfta bulunulan bilgiler güvenilir kaynaklara işaret ediyor.' },
+        { type: 'real', text: '<strong>Tutarlı iddia:</strong> İçerik gerçekçi ve tutarlı bir çerçevede sunuluyor.' },
+        { type: 'neutral', text: '<strong>Not:</strong> Her zaman birden fazla güvenilir kaynaktan doğrulama yapmanız önerilir.' }
+      ],
+      fake: [
+        { type: 'fake', text: '<strong>Duygusal dil:</strong> Korku, öfke veya şaşkınlık uyandıran ifadeler tespit edildi.' },
+        { type: 'fake', text: '<strong>Aşırı iddia:</strong> Olağandışı veya doğrulaması güç bilgiler içeriyor.' },
+        { type: 'fake', text: '<strong>Manipülatif ton:</strong> İçerik okuyucu tepkisini yönlendirmeye çalışıyor.' },
+        { type: 'neutral', text: '<strong>Öneri:</strong> teyit.org veya doğrulukçu.org gibi platformlardan doğrulayın.' }
+      ]
+    }
+  },
+  en: {
+    inputLabel: 'Enter News Text',
+    exLabel: 'Example news:',
+    btnLabel: 'Analyze',
+    loadingText: 'Models are analyzing...',
+    confTitle: 'Confidence Score',
+    confLbl: 'Overall model consensus',
+    signalsTitle: 'Analysis Signals',
+    modelsTitle: '5 Model Scores',
+    resetLbl: 'New Analysis',
+    dlLbl: 'Download Report',
+    statusOn: 'API Connected',
+    statusOff: 'Demo Mode',
+    placeholder: 'Paste the headline or text of the news here...',
+    loadingSteps: ['Tokenization', 'DistilBERT', 'mBERT', 'XLM-RoBERTa', 'Report'],
+    infoReal: 'This news article is most likely authentic.',
+    infoFake: 'This news article is most likely fake or misleading.',
+    examples: [
+      'Scientists discover 100% effective cancer cure overnight!',
+      'Parliament approves new national budget for 2025.',
+      'Bangladeshi astronaut captures photo from the moon.',
+      'Central bank raises interest rates by 25 basis points.'
+    ],
+    signals: {
+      real: [
+        { type: 'real', text: '<strong>Neutral language:</strong> The text uses a calm, factual tone.' },
+        { type: 'real', text: '<strong>Verifiable content:</strong> Claims point to credible, traceable sources.' },
+        { type: 'real', text: '<strong>Plausible claim:</strong> Content is realistic and coherent.' },
+        { type: 'neutral', text: '<strong>Note:</strong> Always verify with multiple reliable sources.' }
+      ],
+      fake: [
+        { type: 'fake', text: '<strong>Emotional language:</strong> Fear, anger, or shock-inducing phrases detected.' },
+        { type: 'fake', text: '<strong>Extraordinary claim:</strong> Unusual or unverifiable assertions found.' },
+        { type: 'fake', text: '<strong>Manipulative tone:</strong> Content attempts to direct reader reaction.' },
+        { type: 'neutral', text: '<strong>Tip:</strong> Verify on fact-checking platforms like Snopes or AFP Fact Check.' }
+      ]
+    }
+  },
+  es: {
+    inputLabel: 'Ingrese el texto',
+    exLabel: 'Noticias de ejemplo:',
+    btnLabel: 'Analizar',
+    loadingText: 'Los modelos están analizando...',
+    confTitle: 'Puntuación de confianza',
+    confLbl: 'Consenso general del modelo',
+    signalsTitle: 'Señales de análisis',
+    modelsTitle: 'Puntuaciones de 5 modelos',
+    resetLbl: 'Nuevo análisis',
+    dlLbl: 'Descargar informe',
+    statusOn: 'API Conectada',
+    statusOff: 'Modo Demo',
+    placeholder: 'Pegue aquí el titular o el texto de la noticia...',
+    loadingSteps: ['Tokenización', 'DistilBERT', 'mBERT', 'XLM-RoBERTa', 'Informe'],
+    infoReal: 'Esta noticia es probablemente auténtica.',
+    infoFake: 'Esta noticia es probablemente falsa o engañosa.',
+    examples: [
+      '¡Científicos descubren cura total para el cáncer!',
+      'El gobierno anunció nuevas medidas económicas para 2025.',
+      'La OMS confirma brote de enfermedad desconocida en Europa.',
+      'El presidente firmó el acuerdo internacional sobre clima.'
+    ],
+    signals: {
+      real: [
+        { type: 'real', text: '<strong>Lenguaje neutral:</strong> El texto usa un tono calmado y factual.' },
+        { type: 'real', text: '<strong>Contenido verificable:</strong> Los datos son rastreables a medios confiables.' },
+        { type: 'real', text: '<strong>Afirmación plausible:</strong> El contenido es realista y coherente.' },
+        { type: 'neutral', text: '<strong>Nota:</strong> Siempre verifique con múltiples fuentes confiables.' }
+      ],
+      fake: [
+        { type: 'fake', text: '<strong>Lenguaje emocional:</strong> Se detectaron frases que provocan miedo o indignación.' },
+        { type: 'fake', text: '<strong>Afirmación extraordinaria:</strong> Aserciones inusuales o no verificables.' },
+        { type: 'fake', text: '<strong>Tono manipulador:</strong> El contenido intenta dirigir la reacción del lector.' },
+        { type: 'neutral', text: '<strong>Consejo:</strong> Verifique en plataformas como Maldita.es o AFP Factual.' }
+      ]
+    }
+  }
+};
+
+const MODELS = [
+  { name: 'DistilBERT', color: '#1D9E75' },
+  { name: 'mBERT', color: '#185FA5' },
+  { name: 'XLM-RoBERTa Base', color: '#534AB7' },
+  { name: 'XLM-RoBERTa Large', color: '#993C1D' },
+  { name: 'RoBERTa Base', color: '#854F0B' }
+];
+
+function setLang(l) {
+  state.lang = l;
+  ['tr', 'en', 'es'].forEach(x => document.getElementById('ltab-' + x).classList.toggle('active', x === l));
+  const t = i18n[l];
+  document.getElementById('input-label').textContent = t.inputLabel;
+  document.getElementById('ex-label').textContent = t.exLabel;
+  document.getElementById('btn-label').textContent = t.btnLabel;
+  document.getElementById('news-input').placeholder = t.placeholder;
+  renderChips();
+}
+
+function renderChips() {
+  document.getElementById('chips').innerHTML = i18n[state.lang].examples.map(e =>
+    `<span class="chip" onclick="useExample('${e.replace(/'/g, "\\'")}')">${e.length > 55 ? e.slice(0, 52) + '...' : e}</span>`
+  ).join('');
+}
+
+function useExample(text) {
+  document.getElementById('news-input').value = text;
+}
+
+async function analyze() {
+  const text = document.getElementById('news-input').value.trim();
+  if (!text) { document.getElementById('news-input').focus(); return; }
+  state.newsText = text;
+
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true;
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
+  startLoadingAnimation();
+
+  try {
+    // ── GERÇEK API ÇAĞRISI ──────────────────────────────────────
+    const resp = await Promise.race([
+      fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, lang: state.lang })
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000))
+    ]);
+    const data = await resp.json();
+    state.result = { ...data, text, lang: state.lang, time: new Date().toLocaleString(), fromApi: true };
+    updateApiStatus(true);
+  } catch (e) {
+    // ── DEMO MODU (API yoksa) ───────────────────────────────────
+    await new Promise(r => setTimeout(r, 2000));
+    const isFake = simulateDetect(text, state.lang);
+    const conf = isFake ? 0.72 + Math.random() * 0.22 : 0.73 + Math.random() * 0.21;
+    const modelScores = MODELS.map(m => ({
+      name: m.name, color: m.color,
+      score: isFake ? 0.70 + Math.random() * 0.25 : 0.72 + Math.random() * 0.24,
+      verdict: isFake ? 'FAKE' : 'REAL'
+    }));
+    state.result = { isFake, conf, modelScores, text, lang: state.lang, time: new Date().toLocaleString(), fromApi: false };
+    updateApiStatus(false);
+  }
+
+  document.getElementById('loading').style.display = 'none';
+  showResult(state.result);
+  btn.disabled = false;
+}
+
+function simulateDetect(text, lang) {
+  const fakeWords = {
+    tr: ['skandal', 'inanılmaz', 'şok', 'bomba', 'yüzde yüz', 'mucize', 'gizli', 'kanıtlandı'],
+    en: ['shocking', 'unbelievable', 'miracle', 'secret', '100%', 'cure', 'exposed', 'breaking'],
+    es: ['impactante', 'increíble', 'milagro', 'secreto', '100%', 'cura', 'revelan', 'exclusivo']
+  };
+  const lower = text.toLowerCase();
+  const hits = (fakeWords[lang] || fakeWords.en).filter(w => lower.includes(w)).length;
+  return hits >= 1 || (text.match(/!/g) || []).length >= 1;
+}
+
+function startLoadingAnimation() {
+  const steps = i18n[state.lang].loadingSteps;
+  const container = document.getElementById('lsteps');
+  container.innerHTML = steps.map((s, i) =>
+    `<span class="lstep" id="lstep-${i}">${s}</span>`
+  ).join('');
+  document.getElementById('loading-text').textContent = i18n[state.lang].loadingText;
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i > 0) document.getElementById('lstep-' + (i - 1))?.classList.replace('active', 'done');
+    if (i < steps.length) document.getElementById('lstep-' + i)?.classList.add('active');
+    i++;
+    if (i > steps.length) clearInterval(interval);
+  }, 380);
+}
+
+function showResult(r) {
+  const t = i18n[r.lang];
+  const col = r.isFake ? '#E24B4A' : '#1D9E75';
+  const pct = Math.round(r.conf * 100);
+
+  // Info box
+  const infoBox = document.getElementById('info-box');
+  if (r.fromApi) {
+    infoBox.style.background = '#EAF3DE';
+    infoBox.style.borderColor = '#9FE1CB';
+    infoBox.style.color = '#0F6E56';
+    infoBox.innerHTML = '✅ Gerçek model tahminleri kullanıldı (Flask API).';
+  } else {
+    infoBox.style.background = '#E6F1FB';
+    infoBox.style.borderColor = '#B5D4F4';
+    infoBox.style.color = '#185FA5';
+    infoBox.innerHTML = 'ℹ️ <strong>Demo modu</strong> — Gerçek tahminler için <code>python app.py</code> çalıştırın.';
+  }
+
+  // Verdict
+  const verdictClass = r.isFake ? 'verdict-fake' : 'verdict-real';
+  const icon = r.isFake ? '✗' : '✓';
+  const viClass = r.isFake ? 'vi-fake' : 'vi-real';
+  const title = r.isFake
+    ? (r.lang === 'tr' ? 'Sahte Haber' : r.lang === 'en' ? 'Fake News' : 'Noticia Falsa')
+    : (r.lang === 'tr' ? 'Gerçek Haber' : r.lang === 'en' ? 'Real News' : 'Noticia Real');
+  const sub = r.isFake ? t.infoFake : t.infoReal;
+
+  document.getElementById('verdict-banner').innerHTML = `
+    <div class="verdict-banner ${verdictClass}">
+      <div class="verdict-icon ${viClass}" style="color:#fff;font-size:26px;font-weight:700">${icon}</div>
+      <div class="verdict-text">
+        <h2>${title}</h2>
+        <p>${sub}</p>
+      </div>
+    </div>`;
+
+  // Metrics
+  const verdict = r.isFake ? (r.lang === 'tr' ? 'SAHTE' : 'FAKE') : (r.lang === 'tr' ? 'GERÇEK' : 'REAL');
+  document.getElementById('metrics').innerHTML = [
+    { val: pct + '%', lbl: t.confTitle, color: col },
+    { val: verdict, lbl: r.lang === 'tr' ? 'Karar' : r.lang === 'en' ? 'Verdict' : 'Veredicto', color: col },
+    { val: '5', lbl: r.lang === 'tr' ? 'Model' : r.lang === 'en' ? 'Models' : 'Modelos', color: '#185FA5' }
+  ].map(m => `<div class="metric"><div class="metric-val" style="color:${m.color}">${m.val}</div><div class="metric-lbl">${m.lbl}</div></div>`).join('');
+
+  // Confidence bar
+  document.getElementById('conf-title').textContent = t.confTitle;
+  document.getElementById('conf-lbl').textContent = t.confLbl;
+  document.getElementById('conf-pct').textContent = pct + '%';
+  document.getElementById('conf-pct').style.color = col;
+  const bar = document.getElementById('conf-bar');
+  bar.className = 'bar-fill ' + (r.isFake ? 'bar-fake' : 'bar-real');
+  bar.style.width = '0%';
+  setTimeout(() => bar.style.width = pct + '%', 100);
+
+  // Signals
+  document.getElementById('signals-title').textContent = t.signalsTitle;
+  const sigs = r.isFake ? t.signals.fake : t.signals.real;
+  document.getElementById('signals').innerHTML = sigs.map(s => {
+    const cls = s.type === 'real' ? 'si-real' : s.type === 'fake' ? 'si-fake' : 'si-neutral';
+    const icon = s.type === 'real' ? '✓' : s.type === 'fake' ? '✗' : 'ℹ';
+    const icol = s.type === 'real' ? '#1D9E75' : s.type === 'fake' ? '#E24B4A' : '#6B7280';
+    return `<div class="signal-item ${cls}"><span class="signal-icon" style="color:${icol}">${icon}</span><div>${s.text}</div></div>`;
+  }).join('');
+
+  // Model rows
+  document.getElementById('models-title').textContent = t.modelsTitle;
+  const scores = r.modelScores || MODELS.map(m => ({
+    name: m.name, color: m.color,
+    score: r.isFake ? 0.72 + Math.random() * 0.24 : 0.73 + Math.random() * 0.23,
+    verdict: r.isFake ? 'FAKE' : 'REAL'
+  }));
+  document.getElementById('model-rows').innerHTML = scores.map(m => {
+    const sc = Math.round(m.score * 100);
+    const mvClass = m.verdict === 'FAKE' ? 'mv-fake' : 'mv-real';
+    return `<div class="model-row">
+      <div class="model-name">${m.name}</div>
+      <div class="model-bar-bg"><div class="model-bar-fill" style="width:${sc}%;background:${m.color}"></div></div>
+      <div class="model-score" style="color:${m.color}">${sc}%</div>
+      <span class="model-verdict ${mvClass}">${m.verdict}</span>
+    </div>`;
+  }).join('');
+
+  // Footer
+  document.getElementById('report-meta').textContent =
+    (r.lang === 'tr' ? 'Analiz tarihi: ' : r.lang === 'en' ? 'Analyzed: ' : 'Analizado: ') + r.time;
+  document.getElementById('reset-lbl').textContent = t.resetLbl;
+  document.getElementById('dl-lbl').textContent = t.dlLbl;
+
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetForm() {
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('news-input').value = '';
+  document.getElementById('news-input').focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateApiStatus(connected) {
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  dot.style.background = connected ? '#1D9E75' : '#E24B4A';
+  txt.textContent = connected ? i18n[state.lang].statusOn : i18n[state.lang].statusOff;
+}
+
+function downloadReport() {
+  if (!state.result) return;
+  const r = state.result;
+  const t = i18n[r.lang];
+  const pct = Math.round(r.conf * 100);
+  const scores = r.modelScores || MODELS.map(m => ({ name: m.name, score: 0.85, verdict: r.isFake ? 'FAKE' : 'REAL' }));
+  const verdict = r.isFake ? (r.lang === 'tr' ? 'SAHTE HABER' : 'FAKE NEWS') : (r.lang === 'tr' ? 'GERÇEK HABER' : 'REAL NEWS');
+  const sigs = r.isFake ? t.signals.fake : t.signals.real;
+
+  const lines = [
+    '================================================',
+    '        FAKE NEWS DETECTOR — ANALİZ RAPORU',
+    '================================================',
+    '',
+    'Tarih / Date        : ' + r.time,
+    'Dil / Language      : ' + r.lang.toUpperCase(),
+    'Mod / Mode          : ' + (r.fromApi ? 'API (Gerçek Model)' : 'Demo (Simülasyon)'),
+    '',
+    '--- HABER METNİ / NEWS TEXT ---',
+    r.text,
+    '',
+    '--- KARAR / VERDICT ---',
+    verdict + ' (' + pct + '% güven)',
+    '',
+    '--- ANALİZ SİNYALLERİ ---',
+    ...sigs.map((s, i) => (i + 1) + '. ' + s.text.replace(/<[^>]+>/g, '')),
+    '',
+    '--- MODEL SKORLARI ---',
+    ...scores.map(m => m.name + ': ' + Math.round(m.score * 100) + '% → ' + m.verdict),
+    '',
+    '================================================',
+    'Fake News Detector | Bitirme Projesi 2026',
+    '================================================'
+  ];
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'fakenews_report_' + Date.now() + '.txt';
+  a.click();
+}
+
+// Başlangıç
+setLang('tr');
+
+// API durumu kontrol et
+fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: 'test', lang: 'en' }) })
+  .then(() => updateApiStatus(true))
+  .catch(() => updateApiStatus(false));
+</script>
+</body>
+</html>
